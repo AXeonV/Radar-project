@@ -18,20 +18,20 @@ chirpSampleCount = 1024;
 chirpCount = length(x) / chirpSampleCount;
 
 % Separate signal:
-xSeg = reshape(x, chirpSampleCount, chirpCount);
+xSeq = reshape(x, chirpSampleCount, chirpCount);
 
 %% Calculate Distant
 % DTFT:
-XSeg = fft(xSeg, [], 1);
+XSeq = fft(xSeq, [], 1);
 
-[~, fmIdx] = max(mean(abs(XSeg(1:ceil(end / 2 + 1), :)), 2));
+[~, fmIdx] = max(mean(abs(XSeq(1:ceil(end / 2 + 1), :)), 2));
 fm = (fmIdx - 1) / Tchirp;
 
 distance = c * fm / (2 * K); % Use formula R_0 = c * f_m / (2 * K)
 
 %% Calculate Velocity
-targetXSeg = XSeg(fmIdx, :);
-phis = unwrap(angle(targetXSeg));
+targetXSeq = XSeq(fmIdx, :);
+phis = unwrap(angle(targetXSeq));
 deltaPhi = mean(phis(2:end) - phis(1:end - 1));
 
 velocity = deltaPhi * c / (4 * pi * fc * Tchirp); % Use fomula v_r = c * deltaPhi / (4 * pi * f_c * Tchirp)
@@ -41,9 +41,9 @@ fprintf("The distance is: %.2f m\nThe beat frequency is: %.2f Hz\n\n", distance,
 fprintf("The velocity is: %.2fm/s\nThe phase difference is: %.2f rad", velocity, deltaPhi);
 
 % Distant:
-freqAxis = (-ceil(size(XSeg, 1) / 2):ceil(size(XSeg, 1) / 2) - 1) / Tchirp;
+freqAxis = (-ceil(size(XSeq, 1) / 2):ceil(size(XSeq, 1) / 2) - 1) / Tchirp;
 disAxis = freqAxis * c / (2 * K);
-ampAxis = mean(abs(XSeg), 2);
+ampAxis = mean(abs(XSeq), 2);
 figure(1);
 hold on;
 plot(freqAxis, fftshift(ampAxis));
