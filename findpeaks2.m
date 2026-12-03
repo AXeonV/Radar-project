@@ -2,7 +2,7 @@ function [peakheigth, column, row] = findpeaks2(map, threshold)
 
     arguments
         map double = 0;
-        threshold (1, 1) double = 1000;
+        threshold (1, 1) double = 0;
     end
 
     % Padding:
@@ -41,7 +41,7 @@ function [peakheigth, column, row] = findpeaks2(map, threshold)
     end
 
     %Return:
-    peakheigth = peakHeigh(1:peakIdx);
-    column = peakRowIdx(1:peakIdx);
-    row = peakRowIdx(1:peakIdx);
+    peakheigth = peakHeigh(1:peakIdx - 1);
+    column = peakColIdx(1:peakIdx - 1);
+    row = peakRowIdx(1:peakIdx - 1);
 end
