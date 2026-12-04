@@ -16,8 +16,8 @@ chirpSampleCount = floor(Tchirp * fs);
 %% Define Targets and Simulate
 
 %Define targets:
-dTars = [60.3, 70.2, 82.7, 55.3];
-vTars = [0.1, 0.2, 0, 0.2];
+dTars = [60.3, 70, 55];
+vTars = [0.3, 0.5, -1];
 
 tarCount = length(dTars);
 
@@ -53,28 +53,60 @@ X2D = fftshift(X2D(1:floor(end / 2) + 1, :), 2);
 % plot3(n, m, X2D);
 
 % Find Peaks:
-[peakHeigh, peakDisIdx, peakVecIdx] = findpeaks2(X2D, 10000);
+[peakHeigh, peakBeatIdx, peakDoppIdx] = findpeaks2(X2D, 10000);
 
 [~, sortedPeakIdx] = sort(peakHeigh, "descend");
 
-tarDisIdx = peakDisIdx(sortedPeakIdx(1:tarCount));
-tarVecIdx = peakVecIdx(sortedPeakIdx(1:tarCount));
+tarBeatIdx = peakBeatIdx(sortedPeakIdx(1:tarCount));
+tarDoppIdx = peakDoppIdx(sortedPeakIdx(1:tarCount));
 
 clear("peakHeigh","peakDisIdx","peakVecIdx","sortedPeakIdx");
 
 %% Calculate Velocity
-vecIdxCount = size(X2D, 2);
-fd = (tarVecIdx - floor(vecIdxCount / 2) - 1) / (vecIdxCount * Tchirp);
+doppIdxCount = size(X2D, 2);
+fd = (tarDoppIdx - floor(doppIdxCount / 2) - 1) / (doppIdxCount * Tchirp);
 velocity = fd * c / (2 * fc);
 
 %% Calculate Distant
-disIdxCount = size(X2D, 1);
-fb = (tarDisIdx - 1) * fs / (2 * disIdxCount);
+beatIdxCount = size(X2D, 1);
+fb = (tarBeatIdx - 1) * fs / (2 * beatIdxCount);
 distant = c * (fb - fd) / (2 * K);
+distantIni = distant - velocity .* (tChirpStart(tarDoppIdx) + tInChirp(tarBeatIdx)');
 
-%% Display Result
-fprintf("Target\tDistant\tVelocity\n-\t-\t-\n");
+%% Display Result and Plot
+% Display:
+fprintf("Target\tR\tR_0\tv\n-\t-\t-\t-\n");
 
 for tarIdx = 1:tarCount
-    fprintf("%d\t%.2f m\t%.2f m/s\n", tarIdx, distant(tarIdx), velocity(tarIdx));
+    fprintf("%d\t%.2f m\t%.2f m\t%.2f m/s\n", tarIdx, distant(tarIdx), distantIni(tarIdx), velocity(tarIdx));
 end
+
+%Plot:
+beatFreqRange = (1:beatIdxCount) * fs / (2 * beatIdxCount);
+doppFreqRange = (((1:doppIdxCount) - floor(doppIdxCount / 2) - 1) / (doppIdxCount * Tchirp));
+[beatFreqAxis, doppFreqAxis] = meshgrid(beatFreqRange, doppFreqRange);
+
+hold on;
+plot3(beatFreqAxis, doppFreqAxis, X2D);
+title("Figure: Frequency Analyze of IF Signal");
+xlabel("$f_{beat}$ (Hz)");
+ylabel("$f_{doppler}$ (Hz)");
+zlabel("2D-FFT Response of IF Signal");
+xlim([0, 1e4]);
+ylim([-30, 30]);
+
+for tarIdx = 1:tarCount
+    curtbeatFreqIdx = beatFreqRange(tarBeatIdx(tarIdx));
+    curtDoppFreqIdx = doppFreqRange(tarDoppIdx(tarIdx));
+    note = sprintf("Target %d\n$f_{beat}=%.2f\\,\\mathrm{Hz}$\n$f_{doppler}=%.2f\\,\\mathrm{Hz}$", tarIdx, fb(tarIdx), fd(tarIdx));
+    text(curtbeatFreqIdx + 200, curtDoppFreqIdx + 2, X2D(tarBeatIdx(tarIdx), tarDoppIdx(tarIdx)), note);
+    plot3(curtbeatFreqIdx, curtDoppFreqIdx, X2D(tarBeatIdx(tarIdx), tarDoppIdx(tarIdx)), "x");
+end
+
+grid on;
+
+view(30, 15)
+hold off;
+
+%Print:
+print(".\output\Figure_Problem_D", "-dsvg", "-vector");
