@@ -99,7 +99,7 @@ for tarIdx = 1:tarCount
     curtbeatFreqIdx = beatFreqRange(tarBeatIdx(tarIdx));
     curtDoppFreqIdx = doppFreqRange(tarDoppIdx(tarIdx));
     note = sprintf("Target %d\n$f_{beat}=%.2f\\,\\mathrm{Hz}$\n$f_{doppler}=%.2f\\,\\mathrm{Hz}$", tarIdx, fb(tarIdx), fd(tarIdx));
-    text(curtbeatFreqIdx + 200, curtDoppFreqIdx + 2, X2D(tarBeatIdx(tarIdx), tarDoppIdx(tarIdx)), note);
+    text(curtbeatFreqIdx + 100, curtDoppFreqIdx + 1, X2D(tarBeatIdx(tarIdx), tarDoppIdx(tarIdx)), note);
     plot3(curtbeatFreqIdx, curtDoppFreqIdx, X2D(tarBeatIdx(tarIdx), tarDoppIdx(tarIdx)), "x");
 end
 
