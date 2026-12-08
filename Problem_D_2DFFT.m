@@ -88,7 +88,7 @@ doppFreqRange = (((1:doppIdxCount) - floor(doppIdxCount / 2) - 1) / (doppIdxCoun
 
 hold on;
 plot3(beatFreqAxis, doppFreqAxis, X2D);
-title("Figure: Frequency Analyze of IF Signal");
+title("Figure D.1: Frequency Analyze of IF Signal");
 xlabel("$f_{beat}$ (Hz)");
 ylabel("$f_{doppler}$ (Hz)");
 zlabel("2D-FFT Response of IF Signal");

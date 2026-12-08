@@ -207,7 +207,7 @@ hold on;
 [y, x] = find(fbIdxUpMap);
 plot(x * Tt, freqAxis(y), "wo", "MarkerFaceColor", "k", "MarkerEdgeColor", "w", "MarkerSize", 3);
 
-title("Frequency Spectrum of IF Signal");
+title("Figure F.1: Frequency Spectrum of IF Signal");
 xlabel("Time (s)");
 ylabel("Frequency (Hz)");
 ylabel(resStr, "Frequency Strength", "Interpreter", "latex");
@@ -222,7 +222,7 @@ plot(timeAxis, freqAxis(fbIdxUp), "o", "MarkerSize", 3);
 hold on;
 plot(timeAxis, freqAxis(fbIdxDo), "x", "MarkerSize", 3);
 
-title("Distant Analyze");
+title("Figure F.2: Distant Analyze");
 xlabel("Time (s)");
 ylabel("Frequency (Hz)");
 legend("Rising Sweep Beat Frequency", "Descending Sweep Beat Frequency", "Location", "northwest");
@@ -237,7 +237,7 @@ hold on;
 plot(timeAxis, -velocityDo, "x", "MarkerSize", 3);
 plot(timeAxis, velocity);
 
-title("Velocity Analyze");
+title("Figure D.3: Velocity Analyze");
 xlabel("Time (s)");
 ylabel("Velocity (m/s)");
 legend("Rising Sweep Velocity", "Descending Sweep Velocity", "Velocity", "Location", "southwest");
@@ -249,14 +249,14 @@ figure(4);
 subplot1 = subplot(2, 1, 1);
 plot(timeAxis, distance);
 
-title("Distant");
+title("Figure F.4.1: Distant");
 xlabel("Time (s)");
 ylabel("Distant (m)");
 
 subplot2 = subplot(2, 1, 2);
 plot(timeAxis, velocity);
 
-title("Velocity");
+title("Figure F.4.2: Velocity");
 xlabel("Time (s)");
 ylabel("Velocity (m/s)");
 linkaxes([subplot1, subplot2], "x");
