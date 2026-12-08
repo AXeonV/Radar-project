@@ -60,7 +60,7 @@ X2D = fftshift(X2D(1:floor(end / 2) + 1, :), 2);
 tarBeatIdx = peakBeatIdx(sortedPeakIdx(1:tarCount));
 tarDoppIdx = peakDoppIdx(sortedPeakIdx(1:tarCount));
 
-clear("peakHeigh","peakDisIdx","peakVecIdx","sortedPeakIdx");
+clear("peakHeigh","sortedPeakIdx");
 
 %% Calculate Velocity
 doppIdxCount = size(X2D, 2);
@@ -68,10 +68,9 @@ fd = (tarDoppIdx - floor(doppIdxCount / 2) - 1) / (doppIdxCount * Tchirp);
 velocity = fd * c / (2 * fc);
 
 %% Calculate Distant
-beatIdxCount = size(X2D, 1);
-fb = (tarBeatIdx - 1) * fs / (2 * beatIdxCount);
+fb = (tarBeatIdx - 1) * fs / chirpSampleCount;
 distant = c * (fb - fd) / (2 * K);
-distantIni = distant - velocity .* (tChirpStart(tarDoppIdx) + tInChirp(tarBeatIdx)');
+distantIni = distant - velocity .* ((chirpCount - 1) / 2 * Tchirp);
 
 %% Display Result and Plot
 % Display:
@@ -82,6 +81,7 @@ for tarIdx = 1:tarCount
 end
 
 %Plot:
+beatIdxCount = size(X2D, 1);
 beatFreqRange = (1:beatIdxCount) * fs / (2 * beatIdxCount);
 doppFreqRange = (((1:doppIdxCount) - floor(doppIdxCount / 2) - 1) / (doppIdxCount * Tchirp));
 [beatFreqAxis, doppFreqAxis] = meshgrid(beatFreqRange, doppFreqRange);
@@ -89,8 +89,8 @@ doppFreqRange = (((1:doppIdxCount) - floor(doppIdxCount / 2) - 1) / (doppIdxCoun
 hold on;
 plot3(beatFreqAxis, doppFreqAxis, X2D);
 title("Figure D.1: Frequency Analyze of IF Signal");
-xlabel("$f_{beat}$ (Hz)");
-ylabel("$f_{doppler}$ (Hz)");
+xlabel("$f_{\mathrm{beat}}$ (Hz)");
+ylabel("$f_{\mathrm{doppler}}$ (Hz)");
 zlabel("2D-FFT Response of IF Signal");
 xlim([0, 1e4]);
 ylim([-30, 30]);
@@ -98,7 +98,7 @@ ylim([-30, 30]);
 for tarIdx = 1:tarCount
     curtbeatFreqIdx = beatFreqRange(tarBeatIdx(tarIdx));
     curtDoppFreqIdx = doppFreqRange(tarDoppIdx(tarIdx));
-    note = sprintf("Target %d\n$f_{beat}=%.2f\\,\\mathrm{Hz}$\n$f_{doppler}=%.2f\\,\\mathrm{Hz}$", tarIdx, fb(tarIdx), fd(tarIdx));
+    note = sprintf("Target %d\n$f_{\\mathrm{beat}}=%.2f\\,\\mathrm{Hz}$\n$f_{\\mathrm{doppler}}=%.2f\\,\\mathrm{Hz}$", tarIdx, fb(tarIdx), fd(tarIdx));
     text(curtbeatFreqIdx + 100, curtDoppFreqIdx + 1, X2D(tarBeatIdx(tarIdx), tarDoppIdx(tarIdx)), note);
     plot3(curtbeatFreqIdx, curtDoppFreqIdx, X2D(tarBeatIdx(tarIdx), tarDoppIdx(tarIdx)), "x");
 end
