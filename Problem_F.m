@@ -1,6 +1,6 @@
 clc;
 clear;
-% close all;
+close all;
 
 %% Prepare
 % Load Signals:
@@ -55,13 +55,15 @@ XUp = fft(xIfUp .* window, [], 1);
 XUp = XUp(1:floor(end / 2) + 1, :);
 XDo = fft(xIfDo .* window, [], 1);
 XDo = XDo(1:floor(end / 2) + 1, :);
-XSampleCount = size(XUp, 1);
+XPositiveSampleCount = size(XUp, 1);
 
 clear("window")
 
 % Remove DC:
-XUp(1:4, :) = 0;
-XDo(1:4, :) = 0;
+% Parameters:
+dcFreqIdxLim = 4;
+XUp(1:dcFreqIdxLim, :) = 0;
+XDo(1:dcFreqIdxLim, :) = 0;
 
 % Index Gate:
 % Parameters:
@@ -69,7 +71,7 @@ loLimIdx = 27; % 27
 upLimIdx = 57; % 57
 
 loLimIdx = max(loLimIdx, 2);
-upLimIdx = min(upLimIdx, XSampleCount - 1);
+upLimIdx = min(upLimIdx, XPositiveSampleCount - 1);
 
 XUpFilted = abs(XUp);
 XDoFilted = abs(XDo);
@@ -88,10 +90,10 @@ PDoFilted = XDoFilted.^2;
 fbIdxUp = nan(1, periodCount);
 [~, fbIdxUp(1)] = max(PUpFilted(:, 1));
 fbIdxDo = nan(1, periodCount);
-[~, fbIdxDo(1)] = max(PUpFilted(:, 1));
+[~, fbIdxDo(1)] = max(PDoFilted(:, 1));
 
-fbIdxUpMap = logical(false(XSampleCount, periodCount));
-fbIdxDoMap = logical(false(XSampleCount, periodCount));
+fbIdxUpMap = logical(false(XPositiveSampleCount, periodCount));
+fbIdxDoMap = logical(false(XPositiveSampleCount, periodCount));
 
 for periodIdx = 2:periodCount
 
@@ -139,30 +141,13 @@ end
 clear("searchRangeUp","searchRangeDo","periodIdx","idxIdx","refRange","refCount","refPowerUp","refPowerDo","threshFactor","threshDo","threshUp","fbIdxUps","fbIdxDos");
 clear("loLimIdx","upLimIdx","XUpFilted","XDoFilted");
 clear("Pfa","guardRadius","serachRadius","PUpFilted","PDoFilted");
-clear("halfPeriodSampleCount");
 
 % Smooth:
 fbIdxUp = round(movmedian(fbIdxUp, 64));
 fbIdxDo = round(movmedian(fbIdxDo, 64));
 
-% Plot:
-figure(1);
-hold off;
-plot(1:length(fbIdxUp), fbIdxUp, "r.");
-hold on;
-plot(1:length(fbIdxDo), fbIdxDo, "b.");
-
-figure(2);
-hold off;
-imagesc(abs(XUp));
-colorbar;
-hold on;
-[y, x] = find(fbIdxUpMap);
-plot(x, y, 'r.');
-
 %% Calculate Velocity
 % Calculate Phase Differencial:
-
 XUpInFb = nan(1, periodCount);
 XDoInFb = nan(1, periodCount);
 
@@ -174,10 +159,12 @@ end
 phaseUp = unwrap(angle(XUpInFb));
 phaseDo = unwrap(angle(XDoInFb));
 
+clear("XUpInFb","XDoInFb","periodIdx");
+
 phaseDiffUp = [0, diff(phaseUp)];
 phaseDiffDo = [0, diff(phaseDo)];
 
-clear("periodIdx","curtXUp","curtXDo","prevXUp","prevXDo");
+clear("phaseUp","phaseDo");
 
 phaseDiffUp = phaseDiffUp(~isnan(phaseDiffUp));
 phaseDiffDo = phaseDiffDo(~isnan(phaseDiffDo));
@@ -188,32 +175,92 @@ velocityDo = lambda * phaseDiffDo / (4 * pi * Tt);
 velocity = mean([velocityUp; -velocityDo], 1);
 
 %Denoise:
-velocity = movmedian(velocity, 64);
-velocity = movmean(velocity, 64);
-
-% Plot:
-figure(3);
-hold off
-plot(1:length(velocityUp), velocityUp, "r.");
-hold on;
-plot(1:length(velocityDo), -velocityDo, "b.");
-plot(1:length(velocity), velocity);
+velocity = movmedian(velocity, 32);
+velocity = movmean(velocity, 32);
 
 %% Calculate Distant
 % Doppler Frequency:
-fd = 2 * fc ./ (c ./ velocity + 1);
+fd = 2 * velocity / lambda;
 % Beat Frequency:
-fbUp = (fbIdxUp - 1) * fs / (2 * XSampleCount) - fd;
-fbDo = (fbIdxDo - 1) * fs / (2 * XSampleCount) - fd;
+fbUp = (fbIdxUp - 1) * fs / halfPeriodSampleCount - fd;
+fbDo = (fbIdxDo - 1) * fs / halfPeriodSampleCount + fd;
 
 distance = c * (fbUp + fbDo) / (4 * K);
+
+clear("fd","fdUp","fbDo");
 
 % Smooth:
 distance = smoothdata(distance, "gaussian", 128);
 
-%Plot:
+%% Plot and Print
+timeAxis = (1:periodCount) * Tt;
+freqAxis = @(Idx) (Idx - 1) * fs / (2 * XPositiveSampleCount);
+
+% Spectrum:
+figure(1);
+hold off;
+imagesc([timeAxis(1), timeAxis(end)], [freqAxis(dcFreqIdxLim), freqAxis(XPositiveSampleCount)], abs(XUp));
+axis xy;
+resStr = colorbar;
+colormap("gray");
+hold on;
+[y, x] = find(fbIdxUpMap);
+plot(x * Tt, freqAxis(y), "wo", "MarkerFaceColor", "k", "MarkerEdgeColor", "w", "MarkerSize", 3);
+
+title("Frequency Spectrum of IF Signal");
+xlabel("Time (s)");
+ylabel("Frequency (Hz)");
+ylabel(resStr, "Frequency Strength", "Interpreter", "latex");
+legend("Target Beat Frequency");
+
+print(".\output\Figure_Problem_F_01_FreqSpec", "-dsvg", "-vector");
+
+% Distant Analyze:
+figure(2);
+hold off;
+plot(timeAxis, freqAxis(fbIdxUp), "o", "MarkerSize", 3);
+hold on;
+plot(timeAxis, freqAxis(fbIdxDo), "x", "MarkerSize", 3);
+
+title("Distant Analyze");
+xlabel("Time (s)");
+ylabel("Frequency (Hz)");
+legend("Rising Sweep Beat Frequency", "Descending Sweep Beat Frequency", "Location", "northwest");
+
+print(".\output\Figure_Problem_F_02_DistAnaly", "-dsvg", "-vector");
+
+% Velocity Analyze:
+figure(3);
+hold off
+plot(timeAxis, velocityUp, "o", "MarkerSize", 3);
+hold on;
+plot(timeAxis, -velocityDo, "x", "MarkerSize", 3);
+plot(timeAxis, velocity);
+
+title("Velocity Analyze");
+xlabel("Time (s)");
+ylabel("Velocity (m/s)");
+legend("Rising Sweep Velocity", "Descending Sweep Velocity", "Velocity", "Location", "southwest");
+
+print(".\output\Figure_Problem_F_03_VectAnaly", "-dsvg", "-vector");
+
+% Result:
 figure(4);
-subplot(2, 1, 1);
-plot(1:length(distance), distance);
-subplot(2, 1, 2);
-plot(1:length(velocity), velocity);
+subplot1 = subplot(2, 1, 1);
+plot(timeAxis, distance);
+
+title("Distant");
+xlabel("Time (s)");
+ylabel("Distant (m)");
+
+subplot2 = subplot(2, 1, 2);
+plot(timeAxis, velocity);
+
+title("Velocity");
+xlabel("Time (s)");
+ylabel("Velocity (m/s)");
+linkaxes([subplot1, subplot2], "x");
+
+clear("timeAxis","freqAxis","resStr","x","y","subplot1","subplot2");
+
+print(".\output\Figure_Problem_F_04_Result", "-dsvg", "-vector");
